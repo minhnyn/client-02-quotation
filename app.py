@@ -112,7 +112,7 @@ HTML_PAGE = """<!DOCTYPE html>
     h2 { margin-top: 0; font-size: 1.2rem; color: #1e293b; }
     .line-row {
       display: grid;
-      grid-template-columns: 2fr 1fr auto;
+      grid-template-columns: 2fr 1fr;
       gap: 0.75rem;
       align-items: center;
       margin-bottom: 0.75rem;
@@ -177,19 +177,29 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     th:first-child, td:first-child { text-align: left; }
     .totals-grid {
-      margin-top: 1rem;
+      margin-top: 1.1rem;
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 0.4rem 1.5rem;
-      max-width: 420px;
+      row-gap: 0;
+      column-gap: 0;
+      max-width: 480px;
       margin-left: auto;
       font-size: 0.95rem;
+    }
+    .totals-grid > div {
+      padding: 0.35rem 0;
+    }
+    .totals-grid > div:nth-child(even) {
+      text-align: right;
+      padding-left: 1.5rem;
+      white-space: nowrap;
     }
     .totals-grid .total-final {
       font-weight: 700;
       font-size: 1.08rem;
       border-top: 2px solid #0f172a;
-      padding-top: 0.4rem;
+      margin-top: 0.3rem;
+      padding-top: 0.5rem;
     }
     .meta-badge {
       display: inline-block;
