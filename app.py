@@ -171,8 +171,9 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     th, td {
       border-bottom: 1px solid #e2e8f0;
-      padding: 0.55rem 0.5rem;
+      padding: 0.55rem 0.6rem;
       text-align: right;
+      white-space: nowrap;
     }
     th:first-child, td:first-child { text-align: left; }
     .totals-grid {
@@ -212,7 +213,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <h1>HansePack Handelsgesellschaft – Quotation Calculator</h1>
       <p>
         <span class="meta-badge" id="badge-rule-version">Rule Version: __RULE_VERSION__</span>
-        <span class="meta-badge">Currency: EUR (integer cents)</span>
+        <span class="meta-badge">Currency: EUR</span>
         <span class="meta-badge">Rounding: ROUND_HALF_UP</span>
       </p>
       <p>Select 1 to 3 packaging line items. All inputs are validated deterministically by the Python backend business logic.</p>
@@ -251,9 +252,9 @@ HTML_PAGE = """<!DOCTYPE html>
       </div>
 
       <datalist id="sku-options">
-        <option value="HP-BOX">HP-BOX – Versandkarton / Shipping box (250 cents / 2.50 EUR)</option>
-        <option value="HP-TAPE">HP-TAPE – Klebeband / Packing tape (400 cents / 4.00 EUR)</option>
-        <option value="HP-FILM">HP-FILM – Stretchfolie / Stretch film (1250 cents / 12.50 EUR)</option>
+        <option value="HP-BOX">HP-BOX – Versandkarton / Shipping box (2,50 EUR)</option>
+        <option value="HP-TAPE">HP-TAPE – Klebeband / Packing tape (4,00 EUR)</option>
+        <option value="HP-FILM">HP-FILM – Stretchfolie / Stretch film (12,50 EUR)</option>
       </datalist>
 
       <div class="btn-row">
@@ -276,11 +277,11 @@ HTML_PAGE = """<!DOCTYPE html>
           <tr>
             <th>SKU</th>
             <th>Quantity</th>
-            <th>Unit Price (ct / EUR)</th>
-            <th>List Amount (ct / EUR)</th>
+            <th>Unit Price (EUR)</th>
+            <th>List Amount (EUR)</th>
             <th>Discount (%)</th>
-            <th>Discount (ct / EUR)</th>
-            <th>Line Net (ct / EUR)</th>
+            <th>Discount (EUR)</th>
+            <th>Line Net (EUR)</th>
           </tr>
         </thead>
         <tbody id="res-lines-tbody"></tbody>
@@ -298,9 +299,12 @@ HTML_PAGE = """<!DOCTYPE html>
   </main>
 
   <script>
-    function formatCents(cents) {
-      const eur = (cents / 100).toFixed(2);
-      return `${cents} ct (${eur} EUR)`;
+    function formatEurFromCents(cents) {
+      const formatted = (cents / 100).toLocaleString("de-DE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return `${formatted} EUR`;
     }
 
     function parseRawQuantityInput(raw) {
@@ -358,18 +362,18 @@ HTML_PAGE = """<!DOCTYPE html>
         tr.innerHTML = `
           <td><strong>${line.sku}</strong></td>
           <td>${line.quantity}</td>
-          <td>${formatCents(line.unit_price_cents)}</td>
-          <td>${formatCents(line.list_amount_cents)}</td>
+          <td>${formatEurFromCents(line.unit_price_cents)}</td>
+          <td>${formatEurFromCents(line.list_amount_cents)}</td>
           <td>${line.discount_percent}%</td>
-          <td>${formatCents(line.discount_cents)}</td>
-          <td><strong>${formatCents(line.net_cents)}</strong></td>
+          <td>${formatEurFromCents(line.discount_cents)}</td>
+          <td><strong>${formatEurFromCents(line.net_cents)}</strong></td>
         `;
         tbody.appendChild(tr);
       }
 
-      document.getElementById("res-goods-net").textContent = formatCents(data.goods_net_cents);
-      document.getElementById("res-shipping").textContent = formatCents(data.shipping_cents);
-      document.getElementById("res-total").textContent = formatCents(data.total_cents);
+      document.getElementById("res-goods-net").textContent = formatEurFromCents(data.goods_net_cents);
+      document.getElementById("res-shipping").textContent = formatEurFromCents(data.shipping_cents);
+      document.getElementById("res-total").textContent = formatEurFromCents(data.total_cents);
       lastDisplayedPayload = data;
     }
 
