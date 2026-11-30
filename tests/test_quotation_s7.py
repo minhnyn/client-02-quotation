@@ -269,6 +269,14 @@ class TestHansePackSession07FullSuite(unittest.TestCase):
         self.assertIn("HP-FILM", html_text)
         # Ensure quantity inputs use type="text" without client-only min="1" lockout
         self.assertNotIn('min="1"', html_text)
+        # Ensure editing inputs invalidates stale display and export re-synchronizes display with downloaded JSON
+        self.assertIn("function markInputsModified()", html_text)
+        self.assertIn('addEventListener("input", markInputsModified)', html_text)
+        self.assertIn("renderQuotationResult(exportedData)", html_text)
+        # Verify dependencies are explicitly declared in requirements.txt
+        req_text = (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+        self.assertIn("fastapi", req_text)
+        self.assertIn("uvicorn", req_text)
 
         resp_cat = self.client.get("/api/catalogue")
         self.assertEqual(resp_cat.status_code, 200)

@@ -152,6 +152,16 @@ HTML_PAGE = """<!DOCTYPE html>
       margin-bottom: 1.25rem;
       font-weight: 600;
     }
+    .stale-box {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 1.25rem;
+      font-weight: 600;
+    }
     .result-box { display: none; }
     table {
       width: 100%;
@@ -253,6 +263,9 @@ HTML_PAGE = """<!DOCTYPE html>
     </section>
 
     <div class="error-box" id="error-box" role="alert"></div>
+    <div class="stale-box" id="stale-box" role="status">
+      Inputs modified – displayed calculation cleared. Click "Calculate Quotation" to recalculate, or "Download JSON Export" to recalculate and export matching JSON.
+    </div>
 
     <section class="card result-box" id="result-box">
       <h2>Calculated Quotation (<span id="res-rule-version">HP-V1</span>, <span id="res-currency">EUR</span>)</h2>
@@ -322,27 +335,17 @@ HTML_PAGE = """<!DOCTYPE html>
       return items;
     }
 
-    async function submitQuotation() {
-      const items = collectItemsFromForm();
+    let lastDisplayedPayload = null;
+
+    function renderQuotationResult(data) {
       const errorBox = document.getElementById("error-box");
+      const staleBox = document.getElementById("stale-box");
       const resultBox = document.getElementById("result-box");
 
-      const response = await fetch("/api/quotation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items })
-      });
-      const data = await response.json();
-
-      if (!response.ok || data.valid === false) {
-        resultBox.style.display = "none";
-        errorBox.style.display = "block";
-        errorBox.textContent = `Validation Error (${data.reason || "validation_error"}): ${data.error || "Invalid input"}`;
-        return;
-      }
-
       errorBox.style.display = "none";
+      staleBox.style.display = "none";
       resultBox.style.display = "block";
+
       document.getElementById("res-rule-version").textContent = data.rule_version;
       document.getElementById("res-currency").textContent = data.currency;
       document.getElementById("res-course-notice").textContent = data.course_notice;
@@ -366,24 +369,72 @@ HTML_PAGE = """<!DOCTYPE html>
       document.getElementById("res-goods-net").textContent = formatCents(data.goods_net_cents);
       document.getElementById("res-shipping").textContent = formatCents(data.shipping_cents);
       document.getElementById("res-total").textContent = formatCents(data.total_cents);
+      lastDisplayedPayload = data;
+    }
+
+    function markInputsModified() {
+      if (lastDisplayedPayload !== null) {
+        lastDisplayedPayload = null;
+        document.getElementById("result-box").style.display = "none";
+        document.getElementById("error-box").style.display = "none";
+        document.getElementById("stale-box").style.display = "block";
+      }
+    }
+
+    for (let i = 0; i < 3; i++) {
+      document.getElementById(`sku-${i}`).addEventListener("input", markInputsModified);
+      document.getElementById(`qty-${i}`).addEventListener("input", markInputsModified);
+    }
+
+    async function submitQuotation() {
+      const items = collectItemsFromForm();
+      const errorBox = document.getElementById("error-box");
+      const staleBox = document.getElementById("stale-box");
+      const resultBox = document.getElementById("result-box");
+
+      const response = await fetch("/api/quotation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items })
+      });
+      const data = await response.json();
+
+      if (!response.ok || data.valid === false) {
+        lastDisplayedPayload = null;
+        resultBox.style.display = "none";
+        staleBox.style.display = "none";
+        errorBox.style.display = "block";
+        errorBox.textContent = `Validation Error (${data.reason || "validation_error"}): ${data.error || "Invalid input"}`;
+        return;
+      }
+
+      renderQuotationResult(data);
     }
 
     async function downloadQuotationJson() {
       const items = collectItemsFromForm();
       const errorBox = document.getElementById("error-box");
+      const staleBox = document.getElementById("stale-box");
       const response = await fetch("/api/quotation/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items })
       });
+      const rawText = await response.text();
       if (!response.ok) {
-        const errData = await response.json();
+        const errData = JSON.parse(rawText);
+        lastDisplayedPayload = null;
         document.getElementById("result-box").style.display = "none";
+        staleBox.style.display = "none";
         errorBox.style.display = "block";
         errorBox.textContent = `Export Blocked – Validation Error (${errData.reason || "validation_error"}): ${errData.error || "Invalid input"}`;
         return;
       }
-      const blob = await response.blob();
+      // Keep the visible browser display 100% synchronized with the exact downloaded JSON payload.
+      const exportedData = JSON.parse(rawText);
+      renderQuotationResult(exportedData);
+
+      const blob = new Blob([rawText], { type: "application/json; charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

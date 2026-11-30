@@ -17,11 +17,16 @@
 The product was started and tested from a clean checkout of `client-02-quotation` with no Software Factory modules (`src.agents`, `src.llm`) or LLM server on `PYTHONPATH`:
 
 ```powershell
+# 0. Install declared Web UI & test dependencies in a fresh virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
 # 1. Automated full business & validation test suite (Q01-Q14, E01-E10, export consistency)
-python -m pytest tests/test_quotation_s7.py -v
+python -m pytest tests/test_quotation_s6.py tests/test_quotation_s7.py -v
 python -m unittest discover -s tests -p "test_*.py" -v
 
-# 2. Standalone CLI verification (multi-line Q12 & single-line Q03)
+# 2. Standalone CLI verification (multi-line Q12 & single-line Q03; stdlib only)
 python main.py --items-json '[{"sku": "HP-BOX", "quantity": 50}, {"sku": "HP-TAPE", "quantity": 10}]'
 
 # 3. Local Web UI startup (FastAPI / Uvicorn on http://127.0.0.1:8000)
@@ -97,7 +102,12 @@ Both binding customer fixtures in `data/` were verified byte-for-byte prior to a
 }
 ```
 
-### 2.3 Human Verification of Invalid Inputs Reaching Python Business Logic (`HP-AC04`, `B3`, `B4`)
+### 2.3 Post-Calculation Edit Consistency Check (`HP-BOX × 50` $\rightarrow$ `51`, Remediation Check `2026-11-30`)
+- **Regression Checked:** After calculating `Q12` (`HP-BOX × 50` + `HP-TAPE × 10` = `17075` cents), changing Line 1 quantity in the browser input from `50` to `51` (`17312` cents):
+  1. Immediately triggers `markInputsModified()` on the `input` event, hiding the stale `17075` cent result and displaying `#stale-box` so an outdated total is never left visible.
+  2. Clicking **Download JSON Export** calls `POST /api/quotation/export` with the current form inputs, renders the exact returned payload (`17312` cents) into `#result-box` via `renderQuotationResult(exportedData)`, and downloads `hansepack-quotation.json` with identical `total_cents: 17312` (`goods_net_cents: 16112`, `shipping_cents: 1200`). Display and downloaded JSON are guaranteed 100% consistent.
+
+### 2.4 Human Verification of Invalid Inputs Reaching Python Business Logic (`HP-AC04`, `B3`, `B4`)
 To verify that invalid inputs are **not** merely blocked in browser HTML attributes but actually reach `calculate_quotation()` in Python and return a structured error without producing a quotation:
 
 | Negative Case Tested in UI | User Input in Browser Form | Python Backend Response (`POST /api/quotation`) | Observed UI Behavior | Status |

@@ -1,0 +1,9 @@
+# Runtime dependencies for the HansePack Web UI & JSON export service (app.py).
+# Note: The core calculation module (quotation/calculator.py) and CLI (main.py)
+# require Python >= 3.11 standard library only and have zero Factory/LLM dependencies.
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+
+# Automated product test dependencies (tests/test_quotation_s7.py, tests/verify_r02_baseline.py)
+pytest==9.1.1
+httpx==0.28.1
