@@ -77,7 +77,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HansePack Handelsgesellschaft – B2B Quotation Calculator (HP-V1)</title>
+  <title>HansePack Handelsgesellschaft – B2B Quotation Calculator (__RULE_VERSION__)</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -211,7 +211,7 @@ HTML_PAGE = """<!DOCTYPE html>
     <section class="card">
       <h1>HansePack Handelsgesellschaft – Quotation Calculator</h1>
       <p>
-        <span class="meta-badge">Rule Version: HP-V1</span>
+        <span class="meta-badge" id="badge-rule-version">Rule Version: __RULE_VERSION__</span>
         <span class="meta-badge">Currency: EUR (integer cents)</span>
         <span class="meta-badge">Rounding: ROUND_HALF_UP</span>
       </p>
@@ -268,7 +268,7 @@ HTML_PAGE = """<!DOCTYPE html>
     </div>
 
     <section class="card result-box" id="result-box">
-      <h2>Calculated Quotation (<span id="res-rule-version">HP-V1</span>, <span id="res-currency">EUR</span>)</h2>
+      <h2>Calculated Quotation (<span id="res-rule-version">__RULE_VERSION__</span>, <span id="res-currency">EUR</span>)</h2>
       <p id="res-course-notice" style="font-weight: 600; color: #334155;"></p>
 
       <table>
@@ -289,7 +289,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="totals-grid">
         <div>Goods Net Amount (after discount):</div>
         <div id="res-goods-net"></div>
-        <div>Shipping Fee (HP-V1):</div>
+        <div>Shipping Fee (<span id="res-shipping-rule-version">__RULE_VERSION__</span>):</div>
         <div id="res-shipping"></div>
         <div class="total-final">Total Net Quotation Amount:</div>
         <div class="total-final" id="res-total"></div>
@@ -347,6 +347,7 @@ HTML_PAGE = """<!DOCTYPE html>
       resultBox.style.display = "block";
 
       document.getElementById("res-rule-version").textContent = data.rule_version;
+      document.getElementById("res-shipping-rule-version").textContent = data.rule_version;
       document.getElementById("res-currency").textContent = data.currency;
       document.getElementById("res-course-notice").textContent = data.course_notice;
 
@@ -450,10 +451,16 @@ HTML_PAGE = """<!DOCTYPE html>
 """
 
 
+def render_index_html() -> str:
+    """Render the HansePack Web UI bound dynamically to the active calculator RULE_VERSION."""
+    active_rule_version = getattr(_calc_mod, "RULE_VERSION", RULE_VERSION)
+    return HTML_PAGE.replace("__RULE_VERSION__", str(active_rule_version))
+
+
 @app.get("/", response_class=HTMLResponse)
 def get_index_page() -> HTMLResponse:
     """Serve the HansePack quotation web UI with visible net course notice."""
-    return HTMLResponse(content=HTML_PAGE, status_code=200)
+    return HTMLResponse(content=render_index_html(), status_code=200)
 
 
 @app.get("/api/catalogue")
