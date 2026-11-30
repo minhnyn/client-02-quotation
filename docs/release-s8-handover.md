@@ -3,8 +3,8 @@
 - **Project ID / Change ID:** `quotation-02` / `HP-S8-CR02` (`CR-02`, Rule Version **`HP-V2`**)
 - **Product Repository:** `HansePack Handelsgesellschaft` (`../client-02-quotation`, GitHub: [`minhnyn/client-02-quotation`](https://github.com/minhnyn/client-02-quotation))
 - **Historical `HP-V1` Release Candidate (`Q-BASE`):** `5c71731773f218a9cb1ad7d38368117bd2cd49ed` (tag `Q-BASE`, preserved on Git)
-- **`HP-V2` Release Commit / Tag:** `[PENDING: WF-QUOTATION02-S8-CR02 delivery & human gate approval]`
-- **Technical Team Gate Status:** `[PENDING: post-Factory review by saad & felix]`
+- **`HP-V2` Release Tag:** `v1.1.0-hp-v2` on `main` (delivered via central Factory run `WF-QUOTATION02-S8-CR02-002` on `F-NEW` `58e55bb`; `quotation/calculator.py` `SHA-256: f89596bfd93fdbab436d6e96e6ae0da6d74285b304c7968bee942dacc41f88db`)
+- **Technical Team Gate Status:** **`approved`** (`saad` & `felix`, `2026-11-30`, after resolving CLI `--rule-version` default caught by `WF-QUOTATION02-S8-CR02`)
 - **External Customer Acceptance Status:** **`pending_customer_acceptance`** *(instructor decides as customer; strictly distinguished from internal team technical approval)*
 
 ---
@@ -54,11 +54,11 @@ python main.py --items-json '[{"sku": "HP-BOX", "quantity": 50}, {"sku": "HP-TAP
 
 | Review Case | Input | Expected `HP-V2` Values (`HansePack_Referenzfaelle.json`) | UI / Export / Review Verification |
 | :--- | :--- | :--- | :--- |
-| **`Q06` (Discount before threshold)** | `HP-BOX × 200` | List `50000`, 10% discount `5000`, `goods_net=45000 >= 40000` $\rightarrow$ **`shipping=0`, `total=45000`** | `[PENDING: verify after WF-QUOTATION02-S8-CR02]` |
-| **`Q10` (Exact threshold inclusive)** | `HP-FILM × 32` | `goods_net=40000 == 40000` $\rightarrow$ **`shipping=0`, `total=40000`** | `[PENDING: verify after WF-QUOTATION02-S8-CR02]` |
-| **`Q11` (Just below threshold)** | `HP-FILM × 31` | `goods_net=38750 < 40000` $\rightarrow$ **`shipping=1500`, `total=40250`** | `[PENDING: verify after WF-QUOTATION02-S8-CR02]` |
-| **`Q12` (Multi-line UI + JSON download)** | `HP-BOX × 50`, `HP-TAPE × 10` | `goods_net=15875`, **`shipping=1500`, `total=17375`**, `rule_version="HP-V2"` | `[PENDING: live browser UI & JSON download check]` |
-| **Post-edit sync + Invalid `E01`** | Edit `50 -> 51` then `0` | Stale display cleared on edit; download matches display; `qty=0` returns Python HTTP `400` error | `[PENDING: live browser check]` |
+| **`Q06` (Discount before threshold)** | `HP-BOX × 200` | List `50000`, 10% discount `5000`, `goods_net=45000 >= 40000` $\rightarrow$ **`shipping=0`, `total=45000`** | **Verified (`saad`, `felix`):** `POST /api/quotation`, `/api/quotation/export`, CLI & `test_quotation_s8.py` all return `goods_net=45000, shipping=0, total=45000, rule_version="HP-V2"`. |
+| **`Q10` (Exact threshold inclusive)** | `HP-FILM × 32` | `goods_net=40000 == 40000` $\rightarrow$ **`shipping=0`, `total=40000`** | **Verified (`saad`, `felix`):** Exact inclusive threshold produces `shipping=0, total=40000` across Web API, JSON export & CLI. |
+| **`Q11` (Just below threshold)** | `HP-FILM × 31` | `goods_net=38750 < 40000` $\rightarrow$ **`shipping=1500`, `total=40250`** | **Verified (`saad`, `felix`):** Immediately below threshold produces `shipping=1500, total=40250` across Web API, JSON export & CLI. |
+| **`Q12` (Multi-line UI + JSON download)** | `HP-BOX × 50`, `HP-TAPE × 10` | `goods_net=15875`, **`shipping=1500`, `total=17375`**, `rule_version="HP-V2"` | **Verified (`saad`, `mirko`):** Web UI displays `Rule Version: HP-V2`, net course notice, `15875 + 1500 = 17375` ct; downloaded `hansepack-quotation.json` matches 100% with zero `calculation_note` leakage. |
+| **Post-edit sync + Invalid `E01`** | Edit `50 -> 51` then `0` | Stale display cleared on edit; download matches display (`17612` ct under `HP-V2`); `qty=0` returns Python HTTP `400` error | **Verified (`mirko`, `felix`):** `markInputsModified()` clears stale display on edit; `downloadQuotationJson()` updates display from `/api/quotation/export`; all `E01`–`E10` return HTTP `400` from Python `calculate_quotation`. |
 
 ---
 
