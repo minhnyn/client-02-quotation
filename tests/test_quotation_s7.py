@@ -33,6 +33,7 @@ from app import app, export_quotation_dict
 import quotation.calculator as _calc_mod
 from quotation.calculator import (
     COURSE_NOTICE,
+    RULE_VERSION,
     QuotationValidationError,
     calculate_quotation,
 )
@@ -130,14 +131,14 @@ class TestHansePackSession07FullSuite(unittest.TestCase):
             with self.subTest(case_id=case_id):
                 case = self.valid_cases[case_id]
                 result = calculate_quotation(case["input"]["items"])
-                exp_v1 = case["expected"]["HP-V1"]
+                exp_active = case["expected"][RULE_VERSION]
                 expected_lines = case["expected_lines"]
 
                 self.assertEqual(
                     result["total_cents"],
-                    exp_v1["total_cents"],
-                    f"{case_id} total_cents mismatch: got {result['total_cents']}, expected {exp_v1['total_cents']} "
-                    f"(goods_net_cents={result['goods_net_cents']} vs {exp_v1['goods_net_cents']})",
+                    exp_active["total_cents"],
+                    f"{case_id} total_cents mismatch: got {result['total_cents']}, expected {exp_active['total_cents']} "
+                    f"(goods_net_cents={result['goods_net_cents']} vs {exp_active['goods_net_cents']})",
                 )
                 self.assertEqual(len(result["lines"]), len(expected_lines))
                 for actual_line, exp_line in zip(result["lines"], expected_lines):
@@ -169,7 +170,7 @@ class TestHansePackSession07FullSuite(unittest.TestCase):
         q03 = calculate_quotation(self.valid_cases["Q03"]["input"]["items"])
         self.assertEqual(q03["lines"][0]["discount_percent"], 5)
         self.assertEqual(q03["lines"][0]["discount_cents"], 625)
-        self.assertEqual(q03["total_cents"], 13075)
+        self.assertEqual(q03["total_cents"], self.valid_cases["Q03"]["expected"][RULE_VERSION]["total_cents"])
 
         q04 = calculate_quotation(self.valid_cases["Q04"]["input"]["items"])
         self.assertEqual(q04["lines"][0]["discount_cents"], 1238)  # 1237.5 -> 1238
@@ -185,40 +186,41 @@ class TestHansePackSession07FullSuite(unittest.TestCase):
         self.assertEqual(q14["lines"][0]["discount_cents"], 663)   # 662.5 -> 663 (distinguishes HALF_UP from HALF_EVEN 662)
 
     def test_03_all_valid_cases_q01_to_q14_shipping_and_totals_hp_v1(self) -> None:
-        """B2, HP-AC03: All Q01-Q14 goods_net_cents, shipping_cents, and total_cents under HP-V1 (incl. Q06 & Q07)."""
+        """B2, HP-AC03: All Q01-Q14 goods_net_cents, shipping_cents, and total_cents match active RULE_VERSION."""
         for case_id in [f"Q{i:02d}" for i in range(1, 15)]:
             with self.subTest(case_id=case_id):
                 case = self.valid_cases[case_id]
                 result = calculate_quotation(case["input"]["items"])
-                exp_v1 = case["expected"]["HP-V1"]
+                exp_active = case["expected"][RULE_VERSION]
 
                 self.assertEqual(result["currency"], "EUR")
-                self.assertEqual(result["rule_version"], "HP-V1")
+                self.assertEqual(result["rule_version"], RULE_VERSION)
                 self.assertEqual(result["course_notice"], COURSE_NOTICE)
                 self.assertEqual(
                     result["goods_net_cents"],
-                    exp_v1["goods_net_cents"],
+                    exp_active["goods_net_cents"],
                     f"{case_id} goods_net_cents mismatch",
                 )
                 self.assertEqual(
                     result["shipping_cents"],
-                    exp_v1["shipping_cents"],
+                    exp_active["shipping_cents"],
                     f"{case_id} shipping_cents mismatch",
                 )
                 self.assertEqual(
                     result["total_cents"],
-                    exp_v1["total_cents"],
+                    exp_active["total_cents"],
                     f"{case_id} total_cents mismatch",
                 )
 
-        # Q06: List amount is 50000, but after 10% discount goods_net_cents is 45000 (< 50000) -> shipping = 1200, total = 46200
+        # Q06: List amount is 50000, after 10% discount goods_net_cents is 45000
         q06 = calculate_quotation(self.valid_cases["Q06"]["input"]["items"])
+        q06_exp = self.valid_cases["Q06"]["expected"][RULE_VERSION]
         self.assertEqual(q06["lines"][0]["list_amount_cents"], 50000)
         self.assertEqual(q06["goods_net_cents"], 45000)
-        self.assertEqual(q06["shipping_cents"], 1200)
-        self.assertEqual(q06["total_cents"], 46200)
+        self.assertEqual(q06["shipping_cents"], q06_exp["shipping_cents"])
+        self.assertEqual(q06["total_cents"], q06_exp["total_cents"])
 
-        # Q07: At threshold 50000 cents after discount -> free shipping (0 cents), total = 50000
+        # Q07: goods_net_cents = 50000 -> free shipping (0 cents) under both HP-V1 and HP-V2
         q07 = calculate_quotation(self.valid_cases["Q07"]["input"]["items"])
         self.assertEqual(q07["goods_net_cents"], 50000)
         self.assertEqual(q07["shipping_cents"], 0)
@@ -285,12 +287,13 @@ class TestHansePackSession07FullSuite(unittest.TestCase):
 
         # Multi-line case Q12 via Web API
         q12_case = self.valid_cases["Q12"]
+        q12_exp = q12_case["expected"][RULE_VERSION]
         resp_q12 = self.client.post("/api/quotation", json=q12_case["input"])
         self.assertEqual(resp_q12.status_code, 200)
         q12_data = resp_q12.json()
-        self.assertEqual(q12_data["goods_net_cents"], 15875)
-        self.assertEqual(q12_data["shipping_cents"], 1200)
-        self.assertEqual(q12_data["total_cents"], 17075)
+        self.assertEqual(q12_data["goods_net_cents"], q12_exp["goods_net_cents"])
+        self.assertEqual(q12_data["shipping_cents"], q12_exp["shipping_cents"])
+        self.assertEqual(q12_data["total_cents"], q12_exp["total_cents"])
         self.assertEqual(q12_data["course_notice"], COURSE_NOTICE)
 
         # All E01-E10 invalid inputs sent to POST /api/quotation reach Python and return HTTP 400

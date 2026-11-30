@@ -18,7 +18,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from quotation.calculator import QuotationValidationError, calculate_quotation
+from quotation.calculator import (
+    RULE_VERSION,
+    QuotationValidationError,
+    calculate_quotation,
+)
 
 DATA_DIR = REPO_ROOT / "data"
 CATALOGUE_PATH = DATA_DIR / "HansePack_Katalog.json"
@@ -62,15 +66,15 @@ class TestHansePackSession06Quotation(unittest.TestCase):
         self.assertNotIn("TODO_FACTORY_GENERATION", calc_text)
 
     def test_q01_hp_box_quantity_1(self) -> None:
-        """HP-AC02 (Q01): HP-BOX x 1 -> goods_net=250, shipping=1200, total=1450 cents."""
+        """HP-AC02 (Q01): HP-BOX x 1 matches active rule version in customer reference file."""
         case = _get_case("valid_cases", "Q01")
         result = calculate_quotation(case["input"]["items"])
 
-        expected_v1 = case["expected"]["HP-V1"]
+        expected_active = case["expected"][RULE_VERSION]
         expected_line = case["expected_lines"][0]
 
-        self.assertEqual(result["currency"], expected_v1["currency"])
-        self.assertEqual(result["rule_version"], expected_v1["rule_version"])
+        self.assertEqual(result["currency"], expected_active["currency"])
+        self.assertEqual(result["rule_version"], expected_active["rule_version"])
         self.assertEqual(
             result["course_notice"],
             "Net amounts – course project, not a binding quotation",
@@ -88,9 +92,9 @@ class TestHansePackSession06Quotation(unittest.TestCase):
         ):
             self.assertEqual(line[field], expected_line[field])
 
-        self.assertEqual(result["goods_net_cents"], expected_v1["goods_net_cents"])
-        self.assertEqual(result["shipping_cents"], expected_v1["shipping_cents"])
-        self.assertEqual(result["total_cents"], expected_v1["total_cents"])
+        self.assertEqual(result["goods_net_cents"], expected_active["goods_net_cents"])
+        self.assertEqual(result["shipping_cents"], expected_active["shipping_cents"])
+        self.assertEqual(result["total_cents"], expected_active["total_cents"])
 
         # Verify standalone CLI agrees for Q01
         proc = subprocess.run(
@@ -102,20 +106,20 @@ class TestHansePackSession06Quotation(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         cli_data = json.loads(proc.stdout)
-        self.assertEqual(cli_data["goods_net_cents"], 250)
-        self.assertEqual(cli_data["shipping_cents"], 1200)
-        self.assertEqual(cli_data["total_cents"], 1450)
+        self.assertEqual(cli_data["goods_net_cents"], expected_active["goods_net_cents"])
+        self.assertEqual(cli_data["shipping_cents"], expected_active["shipping_cents"])
+        self.assertEqual(cli_data["total_cents"], expected_active["total_cents"])
 
     def test_q03_hp_box_quantity_50_discount(self) -> None:
-        """HP-AC02 (Q03): HP-BOX x 50 -> list=12500, discount=625 (5%), goods_net=11875, shipping=1200, total=13075."""
+        """HP-AC02 (Q03): HP-BOX x 50 -> list=12500, discount=625 (5%), goods_net=11875 + active shipping."""
         case = _get_case("valid_cases", "Q03")
         result = calculate_quotation(case["input"]["items"])
 
-        expected_v1 = case["expected"]["HP-V1"]
+        expected_active = case["expected"][RULE_VERSION]
         expected_line = case["expected_lines"][0]
 
-        self.assertEqual(result["currency"], expected_v1["currency"])
-        self.assertEqual(result["rule_version"], expected_v1["rule_version"])
+        self.assertEqual(result["currency"], expected_active["currency"])
+        self.assertEqual(result["rule_version"], expected_active["rule_version"])
         self.assertEqual(len(result["lines"]), 1)
         line = result["lines"][0]
         for field in (
@@ -129,9 +133,9 @@ class TestHansePackSession06Quotation(unittest.TestCase):
         ):
             self.assertEqual(line[field], expected_line[field])
 
-        self.assertEqual(result["goods_net_cents"], expected_v1["goods_net_cents"])
-        self.assertEqual(result["shipping_cents"], expected_v1["shipping_cents"])
-        self.assertEqual(result["total_cents"], expected_v1["total_cents"])
+        self.assertEqual(result["goods_net_cents"], expected_active["goods_net_cents"])
+        self.assertEqual(result["shipping_cents"], expected_active["shipping_cents"])
+        self.assertEqual(result["total_cents"], expected_active["total_cents"])
 
         # Verify standalone CLI agrees for Q03
         proc = subprocess.run(
@@ -145,9 +149,9 @@ class TestHansePackSession06Quotation(unittest.TestCase):
         cli_data = json.loads(proc.stdout)
         self.assertEqual(cli_data["lines"][0]["list_amount_cents"], 12500)
         self.assertEqual(cli_data["lines"][0]["discount_cents"], 625)
-        self.assertEqual(cli_data["goods_net_cents"], 11875)
-        self.assertEqual(cli_data["shipping_cents"], 1200)
-        self.assertEqual(cli_data["total_cents"], 13075)
+        self.assertEqual(cli_data["goods_net_cents"], expected_active["goods_net_cents"])
+        self.assertEqual(cli_data["shipping_cents"], expected_active["shipping_cents"])
+        self.assertEqual(cli_data["total_cents"], expected_active["total_cents"])
 
     def test_e01_quantity_zero_rejected_in_business_logic(self) -> None:
         """HP-AC04 (E01): quantity 0 must raise an understandable validation error and produce no valid quotation."""

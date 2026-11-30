@@ -69,11 +69,15 @@ python main.py --sku HP-BOX --quantity 0
 Run the binding Session 8 **`HP-V2`** business, regression, validation, Web UI, JSON export, and CLI test suite:
 
 ```powershell
+# Full product test suite (all tests pass against active HP-V2 rules)
+python -m pytest -v
+
+# Or specifically the Session 8 HP-V2 acceptance & regression suite
 python -m pytest tests/test_quotation_s8.py -v
 ```
 
 > **Note on Historical `HP-V1` & `R-02` Tests:**
-> - `tests/test_quotation_s6.py` and `tests/test_quotation_s7.py` assert historical `HP-V1` shipping (`1200` ct / `< 50000` ct) and are verified on tag `Q-BASE` (`git checkout Q-BASE`).
+> - Historical `HP-V1` behavior and tests remain permanently verifiable at Git tag `Q-BASE` (`git checkout Q-BASE`). On `main` (`HP-V2`), `tests/test_quotation_s6.py` and `tests/test_quotation_s7.py` read expectations dynamically via `expected[RULE_VERSION]` from `data/HansePack_Referenzfaelle.json`, so running bare `python -m pytest` or `python -m unittest discover` passes 100% cleanly.
 > - `tests/verify_r02_baseline.py` is the isolated Factory experiment check for `R-02` (`calculation_note`, run only on isolated copies of `Q-BASE`, never merged into the customer release).
 
 ---
