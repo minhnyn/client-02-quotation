@@ -11,7 +11,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from quotation.calculator import QuotationValidationError, calculate_quotation
+from quotation.calculator import (
+    RULE_VERSION,
+    QuotationValidationError,
+    calculate_quotation,
+)
 
 
 def _parse_items_argument(args: argparse.Namespace) -> list[dict[str, Any]]:
@@ -47,7 +51,7 @@ def _parse_items_argument(args: argparse.Namespace) -> list[dict[str, Any]]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="HansePack quotation calculator (standalone Python runtime, HP-V1)."
+        description=f"HansePack quotation calculator (standalone Python runtime, {RULE_VERSION})."
     )
     parser.add_argument("--sku", help="Product SKU (e.g. HP-BOX)")
     parser.add_argument(
@@ -67,8 +71,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--rule-version",
-        default="HP-V1",
-        help="Shipping rule version (default: HP-V1)",
+        default=RULE_VERSION,
+        help=f"Shipping rule version (default: {RULE_VERSION})",
     )
     args = parser.parse_args(argv)
 
