@@ -220,6 +220,16 @@ class TestHansePackSession08CR02Suite(unittest.TestCase):
         self.assertEqual(q12["shipping_cents"], 1500)
         self.assertEqual(q12["total_cents"], 17375)
 
+        # Additional post-discount threshold edge case: HP-BOX x 160 has list=40000 ct (400.00 EUR),
+        # but after 10% discount goods_net=36000 ct (< 40000) -> HP-V2 shipping=1500, total=37500 ct.
+        box_160 = calculate_quotation([{"sku": "HP-BOX", "quantity": 160}])
+        self.assertEqual(box_160["lines"][0]["list_amount_cents"], 40000)
+        self.assertEqual(box_160["lines"][0]["discount_percent"], 10)
+        self.assertEqual(box_160["lines"][0]["discount_cents"], 4000)
+        self.assertEqual(box_160["goods_net_cents"], 36000)
+        self.assertEqual(box_160["shipping_cents"], 1500)
+        self.assertEqual(box_160["total_cents"], 37500)
+
     def test_04_all_invalid_cases_e01_to_e10_rejected_in_python(self) -> None:
         """B2, HP-AC04, HP-AC08: All E01-E10 invalid cases raise QuotationValidationError without silent coercion."""
         for case_id in [f"E{i:02d}" for i in range(1, 11)]:
