@@ -66,8 +66,9 @@ Source fixture (unchanged): `data/HansePack_Referenzfaelle.json` (`SHA-256: 7deb
   - Per Client Brief and Session 8 task sheet, simultaneous V1/V2 runtime switching is **not** required. Historical `HP-V1` code and tests remain permanently verifiable at Git tag **`Q-BASE`** (`5c71731773f218a9cb1ad7d38368117bd2cd49ed`).
   - Legacy `HP-V1` test files (`tests/test_quotation_s6.py`, `tests/test_quotation_s7.py`) must not be misinterpreted as `HP-V2` regressions once `HP-V2` is active; `tests/test_quotation_s8.py` is the binding automated product test suite for `HP-V2`.
 - **Strict Separation from `R-02` Experiment & Nordwerk (`B5`):**
-  - `R-02` (`calculation_note`) runs strictly on an isolated copy of `HP-V1` `Q-BASE` (`5c71731`) and is **never** merged into `client-02-quotation` `main`.
-  - `../client-01-website` (Nordwerk) remains untouched on frozen Session 5 commit `84d5baf9fcfebd9b1c4772e63fcd6b92d70fc53f` (`10/10` tests passing).
+  - `R-02` (`calculation_note`, strictly export-only in `build_quotation_export_payload` / `POST /api/quotation/export`, never in `calculate_quotation` / `POST /api/quotation`) runs strictly on an isolated copy of `HP-V1` `Q-BASE` ([`5c71731`](https://github.com/minhnyn/client-02-quotation/commit/5c71731773f218a9cb1ad7d38368117bd2cd49ed)) and is **never** merged into `client-02-quotation` `main`.
+  - Independent tests (`tests/test_quotation_s8.py`, `tests/verify_r02_baseline.py`) are human-authored (`felix`) outside the Factory write sandbox (`allowed_write_prefixes: ["quotation/"]`), not agent-generated.
+  - [`mfadhilahm/client-01-website`](https://github.com/mfadhilahm/client-01-website) (Nordwerk) remains untouched on frozen Session 5 commit [`84d5baf9fcfebd9b1c4772e63fcd6b92d70fc53f`](https://github.com/mfadhilahm/client-01-website/commit/84d5baf9fcfebd9b1c4772e63fcd6b92d70fc53f) (`10/10` tests passing).
 
 ---
 
